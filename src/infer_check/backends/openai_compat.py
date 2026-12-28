@@ -174,13 +174,11 @@ class OpenAICompatBackend(BackendAdapter):
 
         prompt_text = model_input(prompt)
         user_text = strip_thinking_tokens(prompt_text) if self._disable_thinking else prompt_text
-        messages: list[dict[str, str]] = []
-        if self._disable_thinking:
-            # Empty system message overrides any server-side SYSTEM default
-            # (Ollama Modelfile SYSTEM, hosted-template system prompts, …)
-            # that might re-inject a thinking trigger token.
-            messages.append({"role": "system", "content": ""})
-        messages.append({"role": "user", "content": user_text})
+        # User turn only, exactly like ``format_prompt`` does for the other
+        # backends. Even an empty system message changes the rendered prompt, so
+        # `diff` would compare two different inputs. Ollama, whose Modelfile
+        # SYSTEM can re-inject a thinking trigger, is handled above.
+        messages: list[dict[str, str]] = [{"role": "user", "content": user_text}]
         payload: dict[str, object] = {
             "model": self._model_id,
             "messages": messages,
